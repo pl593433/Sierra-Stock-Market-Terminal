@@ -57,17 +57,54 @@ Huge shoutout and full credit to **[heysanjeevv / market-lab](https://github.com
 | **Sector Intelligence** | Basic chip column + separate Sector Map | Heatmap, sortable ranked table, and **4-quadrant Sector Rotation Matrix** (`Leading`, `Improving`, `Weakening`, `Lagging`) with collision-avoided labels & leader lines |
 | **Scanner, Alerts & Watchlist** | Tile-only Smart Money view + short `ABHI KYA HUA` list | **Smart Money Scanner** (Table / Cards / Detailed, search, multi-filters, saved presets, RFC-4180 formula-safe CSV export), **Notification Centre** (dedup + cooldown), persistent **Watchlist** |
 | **macOS Setup & Launch** | `install.sh`/`run.sh` relied on default `python3` (macOS 3.9), no `.command` launchers, non-executable | Auto-detects **Python 3.10+** (Homebrew / python.org), health-checks `/api/status` before opening browser, adds double-click **`Install.command`** & **`Run.command`** |
+| **Multi-Asset Intelligence** | Indian NSE equities & indices only | **73 registered instruments** across **Global Forex** (26 pairs + DXY, G8 log-return currency strength, DST-aware session clock), **Commodities** (17 global futures + Gold/Silver, Brent/WTI, Copper/Gold ratios), **Cross-Market** (10×10 Pearson & Spearman correlation matrices + regime), and **Global Macro** (US Treasury yield curve `3M`/`10Y`/`30Y`) |
+| **Forex / Commodity Charts** | NSE stock charts only | **Interactive TradingView Lightweight Charts + SMC Overlays** (`OB`, `FVG`, `BOS`/`CHoCH`, `PDH`/`PDL`/`OR`, `VWAP`, timeframes `1m`–`1D`) for **every Forex pair, Commodity future, and Cross-Market instrument** with exact decimal precision (e.g. 5 decimals for `EUR/USD`) |
+| **Read-Only v1 API** | Internal endpoints only | **17 versioned read-only `GET /api/v1/*` endpoints** + [Sierra Integration Guide](docs/SIERRA_INTEGRATION.md) (`read_only: true`, `order_execution: false`) |
 | **Preserved Core** | `app.py`, `sm/`, `sx/`, `lab/`, `web/smart.html`, `web/sector.html`, `web/lab.html` | **100% preserved** — classic views remain accessible from the sidebar or `/smart.html` |
+
+---
+
+## Multi-Asset Intelligence (Forex, Commodities, Cross-Market & Global Macro)
+
+Strictly separates **global OTC Forex spot** from **Indian NSE CDS currency futures** (`BROKER REQUIRED`), and **COMEX/NYMEX continuous futures (USD)** from **LBMA spot precious metals** (`UNAVAILABLE` on free feed) and **Indian MCX futures (INR)** (`BROKER REQUIRED`).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/sierra/live_forex.png" alt="Global Forex Workspace"><br><sub><b>Global Forex</b> — DST-aware session clock, 19/19 G8 currency strength, 26 live/delayed pairs with exact pip sizes</sub></td>
+    <td width="50%"><img src="docs/sierra/live_commodities.png" alt="Global Commodities Workspace"><br><sub><b>Commodities</b> — 17 global futures, Gold/Silver, Brent/WTI &amp; Copper/Gold ratios, explicit Spot &amp; MCX separation</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/sierra/live_crossmarket.png" alt="Cross-Market Intelligence"><br><sub><b>Cross-Market Intelligence</b> — 15-instrument board, Cross-Market Regime &amp; 10×10 Pearson/Spearman daily log-return matrix</sub></td>
+    <td width="50%"><img src="docs/sierra/live_macro.png" alt="Global Macro Workspace"><br><sub><b>Global Macro</b> — Live US Treasury yields (3M, 10Y, 30Y), curve spreads &amp; official macro release links</sub></td>
+  </tr>
+</table>
+
+### Interactive TradingView SMC Charts Across All Asset Classes
+
+Click any row in **Forex**, **Commodities**, or **Cross-Market** to open its interactive candlestick chart with local `sm/smc.py` overlays (`OB`, `FVG`, `BOS`/`CHoCH`, `PDH`/`PDL`/`OR`, `VWAP`) and exact instrument decimal precision:
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/sierra/chart_eurusd.png" alt="EUR/USD 15m SMC Chart"><br><sub><b>EUR/USD (15m)</b> — 5-decimal precision (`PDH 1.07193`, `PDL 1.06735`, `BOS BULLISH`)</sub></td>
+    <td width="50%"><img src="docs/sierra/chart_gold.png" alt="GOLD 15m SMC Chart"><br><sub><b>COMEX GOLD (15m)</b> — `CHoCH BEARISH`, Order Blocks, FVGs &amp; PDH/PDL sweeps</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/sierra/chart_sp500.png" alt="S&amp;P 500 15m SMC Chart"><br><sub><b>S&amp;P 500 (15m)</b> — Cross-Market interactive chart with BOS/CHoCH, Order Blocks, FVGs &amp; session liquidity levels</sub></td>
+  </tr>
+</table>
 
 ---
 
 ## Verified Stabilization Highlights
 
 - **Fixed blank Displacement workspace bug** caused by duplicate DOM IDs between Overview and Displacement views.
+- **Fixed duplicate chart slot ID bug** across `Forex`, `Commodities`, and `Cross-Market` so click-to-chart opens cleanly inside the active workspace.
+- **Fixed Yahoo Finance `HTTP 429` mismatch** in `providers/yahoo.py` (`User-Agent: Mozilla/5.0` matching `sm/market.py`).
+- **Fixed `sm/smc.py` decimal precision** (`prec` parameter so Forex pairs render 5 decimals instead of rounding to `1.07`).
 - **Fixed event listener / observer / rAF leaks** (`JSEventListeners` dropped **11,835 → 1,463**, −87.6%; DOM nodes **23,905 → 16,536**, −30.8%).
 - **Fixed day-% mismatch on Stock Intelligence** (uses live day `%` instead of Yahoo's `chartPreviousClose` window start).
 - **Zero console errors, zero page errors, zero failed network requests** in isolated headless Chrome CDP verification across `1280×800`, `1440×900`, `1920×1080`, `2560×1440`, and mobile `390×844`.
-- **9/9 deterministic unit tests passed** for `web/quant_engine.js`.
+- **Unit tests passed:** **9/9** JS (`web/quant_engine.js`) + **13/13** Python (`tests/test_multi_asset.py`).
 
 ---
 
