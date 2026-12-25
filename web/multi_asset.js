@@ -92,7 +92,7 @@
           </div>
         </div>
 
-        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
+        <div class="ma-smc-slot" style="margin-bottom:8px"></div>
         <div class="panel">
           <div class="panel-hd">
             <div class="panel-title"><strong>Global Forex Pairs (${filtered.length})</strong></div>
@@ -144,7 +144,7 @@
             <div class="s">${esc(r.formula)}</div>
           </div>`).join("")}
         </div>
-        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
+        <div class="ma-smc-slot" style="margin-bottom:8px"></div>
         <div class="panel" style="margin-bottom:8px">
           <div class="panel-hd"><div class="panel-title"><strong>Global Commodity Futures (Continuous Front-Month, USD)</strong></div></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Commodity</th><th>Unit</th><th class="r">LTP</th><th class="r">Day Chg %</th><th class="r">Volume</th><th class="r">Exch Age</th><th>Status</th></tr></thead>
@@ -211,7 +211,7 @@
               <td>${freshTag(q.freshness)}</td>
             </tr>`).join("")}</tbody></table></div>
         </div>
-        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
+        <div class="ma-smc-slot" style="margin-bottom:8px"></div>
         <div class="panel">
           <div class="panel-hd">
             <div class="panel-title"><strong>Cross-Asset ${CORR_MODE === "spearman" ? "Spearman" : "Pearson"} Return Correlation</strong> <span class="mut">· ${CORR_WIN} shared daily dates</span></div>
@@ -286,13 +286,19 @@
 
   // ---------- Interactive TradingView Lightweight Chart + SMC Overlays (Forex / Commodities / Cross-Market) ----------
   let MA_CHART = null, MA_SERIES = null, MA_VWAP = null, MA_PL = [], MA_RO = null, MA_RAF = 0;
-  let MA_ID = null, MA_TF = "15m", MA_DATA = null, MA_PREC = 4;
+  let MA_ID = null, MA_TF = "15m", MA_DATA = null, MA_PREC = 4, MA_BOX = null;
   const MA_LAY = { ob: true, fvg: true, structure: true, liquidity: true, vwap: true };
 
   function destroyMAChart() {
     if (MA_RAF) { cancelAnimationFrame(MA_RAF); MA_RAF = 0; }
     if (MA_RO) { MA_RO.disconnect(); MA_RO = null; }
     if (MA_CHART) { try { MA_CHART.remove(); } catch (e) {} MA_CHART = null; MA_SERIES = null; MA_VWAP = null; MA_PL = []; }
+  }
+
+  function clearAllMASlots() {
+    destroyMAChart();
+    MA_BOX = null;
+    document.querySelectorAll(".ma-smc-slot").forEach(el => { el.innerHTML = ""; });
   }
 
   function applyMALayers() {
@@ -318,7 +324,8 @@
   }
 
   function drawMAOverlay() {
-    const cv = document.getElementById("ma-overlay"), wrap = document.getElementById("ma-chart-wrap");
+    if (!MA_BOX) return;
+    const cv = MA_BOX.querySelector(".ma-overlay"), wrap = MA_BOX.querySelector(".ma-chart-wrap");
     if (!cv || !wrap || !MA_CHART || !MA_SERIES || !MA_DATA) return;
     const dpr = devicePixelRatio || 1, W = wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) { MA_RAF = requestAnimationFrame(drawMAOverlay); return; }
@@ -343,10 +350,13 @@
   }
 
   async function openMAChart(id, tf) {
-    const box = document.getElementById("ma-smc-panel"); if (!box) return;
+    // Always target the currently VISIBLE workspace's .ma-smc-slot (prevents hidden Forex slot collision!)
+    const box = document.querySelector(".ws-view.on .ma-smc-slot");
+    if (!box) return;
     if (id) MA_ID = id;
     if (tf) MA_TF = tf;
-    destroyMAChart();
+    clearAllMASlots();
+    MA_BOX = box;
     box.innerHTML = `<div class="panel"><div class="panel-bd mut mono">Loading TradingView chart &amp; SMC overlays for ${esc(MA_ID)} (${esc(MA_TF)})...</div></div>`;
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     try {
@@ -354,6 +364,7 @@
         jget(`/api/v1/candles?id=${encodeURIComponent(MA_ID)}&tf=${encodeURIComponent(MA_TF)}`),
         jget(`/api/v1/structure?id=${encodeURIComponent(MA_ID)}&tf=${encodeURIComponent(MA_TF)}`),
       ]);
+      if (MA_BOX !== box) return; // user switched tab while loading
       const candles = cRes.candles || [];
       if (!candles.length) {
         box.innerHTML = `<div class="panel"><div class="panel-bd dn mono">${esc(cRes.error || "No candle data available.")}</div></div>`;
@@ -378,7 +389,7 @@
               <span class="mono" style="color:var(--tx-0);margin-left:8px">${fmt(cRes.ltp, MA_PREC)}</span>
             </div>
             <div class="panel-acts">
-              <div class="seg" id="ma-tfs">
+              <div class="seg ma-tfs">
                 ${[["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["30m", "30m"], ["60m", "1H"], ["1d", "1D"]].map(([k, l]) => `<button data-tf="${k}" class="${MA_TF === k ? "on" : ""}">${l}</button>`).join("")}
               </div>
               <button class="btn sm ${MA_LAY.ob ? "on" : ""}" data-ma-lay="ob" type="button">OB</button>
@@ -386,14 +397,14 @@
               <button class="btn sm ${MA_LAY.structure ? "on" : ""}" data-ma-lay="structure" type="button">Struct</button>
               <button class="btn sm ${MA_LAY.liquidity ? "on" : ""}" data-ma-lay="liquidity" type="button">Liq</button>
               <button class="btn sm ${MA_LAY.vwap ? "on" : ""}" data-ma-lay="vwap" type="button">VWAP</button>
-              <button class="btn sm" id="ma-close" type="button">✕</button>
+              <button class="btn sm ma-close" type="button">✕</button>
             </div>
           </div>
           <div class="stk-grid" style="padding:8px">
             <div style="min-width:0">
-              <div id="ma-chart-wrap" style="position:relative;height:440px;background:var(--bg-0);border:1px solid var(--border)">
-                <div id="ma-chart" style="position:absolute;inset:0"></div>
-                <canvas id="ma-overlay" style="position:absolute;inset:0;pointer-events:none;z-index:3"></canvas>
+              <div class="ma-chart-wrap" style="position:relative;height:440px;background:var(--bg-0);border:1px solid var(--border)">
+                <div class="ma-chart" style="position:absolute;inset:0"></div>
+                <canvas class="ma-overlay" style="position:absolute;inset:0;pointer-events:none;z-index:3"></canvas>
               </div>
               <div class="panel-bd" style="display:flex;gap:5px;flex-wrap:wrap;padding:6px 0 0">
                 <span class="mut mono" style="font-size:9.5px">EVENTS</span>
@@ -420,7 +431,7 @@
           <div class="formula-note">${esc(sRes.disclaimer || "")}</div>
         </div>`;
 
-      const wrap = document.getElementById("ma-chart");
+      const wrap = box.querySelector(".ma-chart");
       MA_CHART = LightweightCharts.createChart(wrap, {
         width: wrap.clientWidth, height: wrap.clientHeight,
         layout: { background: { color: cssVar("--bg-0") }, textColor: cssVar("--tx-1"), fontFamily: "IBM Plex Mono", fontSize: 10.5 },
@@ -443,11 +454,11 @@
       applyMALayers();
       MA_RAF = requestAnimationFrame(drawMAOverlay);
 
-      box.querySelectorAll("#ma-tfs button").forEach(b => b.addEventListener("click", () => openMAChart(MA_ID, b.dataset.tf)));
+      box.querySelectorAll(".ma-tfs button").forEach(b => b.addEventListener("click", () => openMAChart(MA_ID, b.dataset.tf)));
       box.querySelectorAll("[data-ma-lay]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.maLay; MA_LAY[k] = !MA_LAY[k]; b.classList.toggle("on", MA_LAY[k]); applyMALayers();
       }));
-      box.querySelector("#ma-close")?.addEventListener("click", () => { destroyMAChart(); box.innerHTML = ""; });
+      box.querySelector(".ma-close")?.addEventListener("click", clearAllMASlots);
     } catch (e) {
       box.innerHTML = `<div class="panel"><div class="panel-bd dn mono">Chart load failed: ${esc(e.message)}</div></div>`;
     }
@@ -460,8 +471,9 @@
     const map = { forex: renderForex, commodities: renderCommodities, crossmarket: renderCrossMarket, macro: renderMacro };
     document.querySelectorAll("#rail .nav-item[data-ws]").forEach(btn => {
       const ws = btn.dataset.ws;
-      if (!map[ws]) return;
       btn.addEventListener("click", () => {
+        clearAllMASlots();
+        if (!map[ws]) return;
         const el = document.getElementById(`ws-${ws}`);
         if (el) map[ws](el);
       });
