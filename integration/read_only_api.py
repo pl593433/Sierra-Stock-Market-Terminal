@@ -125,10 +125,12 @@ def handle_v1(path: str, q: Dict[str, str]) -> Optional[Tuple[int, Dict[str, Any
             return 200, {"id": inst.id, "symbol": inst.symbol, "tf": tf, "read": None, "note": "Insufficient OHLC bars for SMC read (min 30)."}
         df = pd.DataFrame(candles)
         df.index = pd.to_datetime(df["time"], unit="s", utc=True)
-        rd = smc.read(df[["open", "high", "low", "close", "volume"]], swing=2 if tf in ("1m", "5m") else 3)
+        rd = smc.read(df[["open", "high", "low", "close", "volume"]], swing=2 if tf in ("1m", "5m") else 3, prec=inst.price_precision)
         return 200, {
             "id": inst.id, "symbol": inst.symbol, "tf": tf,
             "provider": inst.provider, "volume_type": inst.volume_type,
+            "price_precision": inst.price_precision, "tick_size": inst.tick_size,
+            "unit": inst.unit, "asset_class": inst.asset_class,
             "disclaimer": "Rule-based OHLC technical patterns, not verified institutional order flow.",
             "read": rd,
         }

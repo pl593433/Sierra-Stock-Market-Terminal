@@ -78,7 +78,7 @@ def vwap(df):
     return (tp * v).groupby(day.values).cumsum() / v.groupby(day.values).cumsum().replace(0, np.nan)
 
 
-def read(df, swing=2, daily=None):
+def read(df, swing=2, daily=None, prec=2):
     """Everything the levels panel shows for one intraday frame."""
     if len(df) < 30:
         return None
@@ -92,13 +92,13 @@ def read(df, swing=2, daily=None):
     out = {"price": last, "bias": a["bias"], "atr": a["atr"]}
     tev = ev[ev["time"] >= today.index[0]] if len(ev) else ev
     le = ev.iloc[-1] if len(ev) else None
-    out["structure"] = {"last": None if le is None else {"type": le["type"], "dir": le["dir"], "level": round(float(le["level"]), 2),
+    out["structure"] = {"last": None if le is None else {"type": le["type"], "dir": le["dir"], "level": round(float(le["level"]), prec),
                                                           "time": _hm(le["time"]), "today": bool(le["time"] >= today.index[0])},
                         "breaks_today": int(len(tev))}
     obs = [x for x in order_blocks(d, ev) if not x["broken"]]
     fv = [x for x in fvgs(d) if not x["filled"]]
     near = lambda zs: sorted(zs, key=lambda z: abs((z["lo"] + z["hi"]) / 2 - last))[:3]
-    fmt = lambda z: {"dir": z["dir"], "lo": round(z["lo"], 2), "hi": round(z["hi"], 2), "time": int(z["time"].timestamp()),
+    fmt = lambda z: {"dir": z["dir"], "lo": round(z["lo"], prec), "hi": round(z["hi"], prec), "time": int(z["time"].timestamp()),
                      "dist_pct": round(((z["hi"] if last > z["hi"] else z["lo"] if last < z["lo"] else last) / last - 1) * 100, 2),
                      **({"tested": z["tested"]} if "tested" in z else {"status": z["status"]})}
     out["order_blocks"] = [fmt(z) for z in near(obs)]
@@ -121,10 +121,10 @@ def read(df, swing=2, daily=None):
             if len(hit):
                 swept.append(f"{k.upper()} {_hm(hit.index[0])}")
     liq["swept"] = swept
-    out["liquidity"] = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in liq.items()}
+    out["liquidity"] = {k: (round(v, prec) if isinstance(v, float) else v) for k, v in liq.items()}
     vw = vwap(d)
     if vw is not None:
-        out["vwap"] = round(float(vw.iloc[-1]), 2)
+        out["vwap"] = round(float(vw.iloc[-1]), prec)
         up = today[today["close"] >= today["open"]]["volume"].sum()
         tot = today["volume"].sum()
         out["buyers_pct"] = round(float(up / tot * 100)) if tot else None
@@ -155,5 +155,5 @@ def read(df, swing=2, daily=None):
     out["events"] = [{"time": _hm(t), "text": x} for t, x in gaps + rest[-(16 - len(gaps)):]]
     out["chart"] = {"events": [{"time": int(r["time"].timestamp()), "type": r["type"], "dir": r["dir"], "level": float(r["level"])} for _, r in ev.iterrows()][-40:],
                     "obs": [{**fmt(z), "end": None} for z in obs[-6:]], "fvgs": [fmt(z) for z in fv[-8:]],
-                    "vwap": [{"time": int(t.timestamp()), "value": round(float(v), 2)} for t, v in vw.items() if t >= today.index[0] and not np.isnan(v)] if vw is not None else []}
+                    "vwap": [{"time": int(t.timestamp()), "value": round(float(v), prec)} for t, v in vw.items() if t >= today.index[0] and not np.isnan(v)] if vw is not None else []}
     return out

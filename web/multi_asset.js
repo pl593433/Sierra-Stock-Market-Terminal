@@ -92,6 +92,7 @@
           </div>
         </div>
 
+        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
         <div class="panel">
           <div class="panel-hd">
             <div class="panel-title"><strong>Global Forex Pairs (${filtered.length})</strong></div>
@@ -110,9 +111,9 @@
               <td>${freshTag(q.freshness)}</td>
             </tr>`).join("")}</tbody></table></div>
         </div>
-        <div id="ma-smc-panel" style="margin-top:8px"></div>`;
+`;
       el.querySelectorAll("#fx-flt button").forEach(b => b.addEventListener("click", () => { FX_FILTER = b.dataset.f; renderForex(el); }));
-      el.querySelectorAll("tr[data-ma-id]").forEach(r => r.addEventListener("click", () => loadStructurePanel(r.dataset.maId)));
+      el.querySelectorAll("tr[data-ma-id]").forEach(r => r.addEventListener("click", () => openMAChart(r.dataset.maId, "15m")));
     } catch (e) {
       el.innerHTML = `<div class="panel"><div class="panel-bd dn mono">Forex API unavailable: ${esc(e.message)}. Restart server (./run.sh) if /api/v1/* was just added.</div></div>`;
     }
@@ -143,6 +144,7 @@
             <div class="s">${esc(r.formula)}</div>
           </div>`).join("")}
         </div>
+        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
         <div class="panel" style="margin-bottom:8px">
           <div class="panel-hd"><div class="panel-title"><strong>Global Commodity Futures (Continuous Front-Month, USD)</strong></div></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Commodity</th><th>Unit</th><th class="r">LTP</th><th class="r">Day Chg %</th><th class="r">Volume</th><th class="r">Exch Age</th><th>Status</th></tr></thead>
@@ -167,8 +169,8 @@
               <tbody>${mcx.map(q => `<tr><td class="mono"><b>${esc(q.symbol)}</b></td><td class="mut">${esc(q.unit)}</td><td>${freshTag(q.freshness)}</td></tr>`).join("")}</tbody></table></div>
           </div>
         </div>
-        <div id="ma-smc-panel" style="margin-top:8px"></div>`;
-      el.querySelectorAll("tr[data-ma-id]").forEach(r => r.addEventListener("click", () => loadStructurePanel(r.dataset.maId)));
+`;
+      el.querySelectorAll("tr[data-ma-id]").forEach(r => r.addEventListener("click", () => openMAChart(r.dataset.maId, "15m")));
     } catch (e) {
       el.innerHTML = `<div class="panel"><div class="panel-bd dn mono">Commodities API unavailable: ${esc(e.message)}.</div></div>`;
     }
@@ -200,7 +202,7 @@
         <div class="panel" style="margin-bottom:8px">
           <div class="panel-hd"><div class="panel-title"><strong>Cross-Asset Reference Board</strong></div></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Instrument</th><th>Class</th><th class="r">LTP</th><th class="r">Day Chg %</th><th class="r">Exch Age</th><th>Status</th></tr></thead>
-            <tbody>${(ov.quotes || []).map(q => `<tr>
+            <tbody>${(ov.quotes || []).map(q => `<tr data-ma-id="${esc(q.id)}" style="cursor:pointer">
               <td class="mono"><b>${esc(q.symbol)}</b></td>
               <td class="mut mono">${esc(q.asset_class)}</td>
               <td class="num">${fmt(q.ltp, q.price_precision)}</td>
@@ -209,6 +211,7 @@
               <td>${freshTag(q.freshness)}</td>
             </tr>`).join("")}</tbody></table></div>
         </div>
+        <div id="ma-smc-panel" style="margin-bottom:8px"></div>
         <div class="panel">
           <div class="panel-hd">
             <div class="panel-title"><strong>Cross-Asset ${CORR_MODE === "spearman" ? "Spearman" : "Pearson"} Return Correlation</strong> <span class="mut">· ${CORR_WIN} shared daily dates</span></div>
@@ -236,6 +239,7 @@
         </div>`;
       el.querySelectorAll("#xm-cmode button").forEach(b => b.addEventListener("click", () => { CORR_MODE = b.dataset.m; renderCrossMarket(el); }));
       el.querySelector("#xm-cwin")?.addEventListener("change", e => { CORR_WIN = +e.target.value; renderCrossMarket(el); });
+      el.querySelectorAll("tr[data-ma-id]").forEach(r => r.addEventListener("click", () => openMAChart(r.dataset.maId, "15m")));
     } catch (e) {
       el.innerHTML = `<div class="panel"><div class="panel-bd dn mono">Cross-Market API unavailable: ${esc(e.message)}.</div></div>`;
     }
@@ -280,33 +284,176 @@
     }
   }
 
-  // ---------- Reusable SMC Inspector for any Forex / Commodity symbol ----------
-  async function loadStructurePanel(id) {
-    const box = document.getElementById("ma-smc-panel"); if (!box) return;
-    box.innerHTML = `<div class="panel"><div class="panel-bd mut mono">Running Smart Money structure engine on ${esc(id)} (15m)...</div></div>`;
-    try {
-      const d = await jget(`/api/v1/structure?id=${encodeURIComponent(id)}&tf=15m`);
-      const r = d.read;
-      if (!r) { box.innerHTML = `<div class="panel"><div class="panel-bd mut mono">${esc(d.note || "Insufficient bars for SMC structure.")}</div></div>`; return; }
-      const st = r.structure && r.structure.last;
-      const lq = r.liquidity || {};
-      box.innerHTML = `<div class="panel">
-        <div class="panel-hd"><div class="panel-title"><strong>SMC Structure · ${esc(d.symbol)} (15m)</strong></div><span class="tag na">OHLC TECHNICAL PATTERN</span></div>
-        <div class="panel-bd mono" style="font-size:11px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-          <div><div class="mut">STRUCTURE</div><b class="${st && st.dir === "bull" ? "up" : "dn"}">${st ? `${st.type} ${st.dir.toUpperCase()} (${st.time})` : "None"}</b></div>
-          <div><div class="mut">PDH / PDL</div><b>${fmt(lq.pdh, 4)} / ${fmt(lq.pdl, 4)}</b></div>
-          <div><div class="mut">OPEN OBs</div><b>${(r.order_blocks || []).length}</b></div>
-          <div><div class="mut">OPEN FVGs</div><b>${(r.fvgs || []).length}</b></div>
-          <div><div class="mut">SWEPT</div><b>${lq.swept && lq.swept.length ? esc(lq.swept.join(", ")) : "Unswept"}</b></div>
-        </div>
-        <div class="formula-note">${esc(d.disclaimer || "")}</div>
-      </div>`;
-    } catch (e) {
-      box.innerHTML = `<div class="panel"><div class="panel-bd dn mono">SMC structure failed: ${esc(e.message)}</div></div>`;
+  // ---------- Interactive TradingView Lightweight Chart + SMC Overlays (Forex / Commodities / Cross-Market) ----------
+  let MA_CHART = null, MA_SERIES = null, MA_VWAP = null, MA_PL = [], MA_RO = null, MA_RAF = 0;
+  let MA_ID = null, MA_TF = "15m", MA_DATA = null, MA_PREC = 4;
+  const MA_LAY = { ob: true, fvg: true, structure: true, liquidity: true, vwap: true };
+
+  function destroyMAChart() {
+    if (MA_RAF) { cancelAnimationFrame(MA_RAF); MA_RAF = 0; }
+    if (MA_RO) { MA_RO.disconnect(); MA_RO = null; }
+    if (MA_CHART) { try { MA_CHART.remove(); } catch (e) {} MA_CHART = null; MA_SERIES = null; MA_VWAP = null; MA_PL = []; }
+  }
+
+  function applyMALayers() {
+    if (!MA_DATA || !MA_SERIES || !MA_VWAP) return;
+    const r = MA_DATA.read || {}, ch = r.chart || {};
+    MA_VWAP.setData(MA_LAY.vwap ? (ch.vwap || []) : []);
+    const marks = MA_LAY.structure ? (ch.events || []).map(e => ({
+      time: e.time,
+      position: e.dir === "bull" ? "belowBar" : "aboveBar",
+      color: e.dir === "bull" ? cssVar("--bull") : cssVar("--bear"),
+      shape: e.dir === "bull" ? "arrowUp" : "arrowDown",
+      text: e.type,
+    })) : [];
+    MA_SERIES.setMarkers(marks.sort((a, b) => a.time - b.time));
+    MA_PL.forEach(p => MA_SERIES.removePriceLine(p));
+    MA_PL = [];
+    const lq = r.liquidity || {};
+    if (MA_LAY.liquidity) {
+      [["pdh", "PDH", cssVar("--warn")], ["pdl", "PDL", cssVar("--warn")], ["or_hi", "OR HI", cssVar("--tx-2")], ["or_lo", "OR LO", cssVar("--tx-2")]].forEach(([k, t, col]) => {
+        if (lq[k] != null) MA_PL.push(MA_SERIES.createPriceLine({ price: lq[k], color: col, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t }));
+      });
     }
   }
 
-  window.MultiAsset = { renderForex, renderCommodities, renderCrossMarket, renderMacro };
+  function drawMAOverlay() {
+    const cv = document.getElementById("ma-overlay"), wrap = document.getElementById("ma-chart-wrap");
+    if (!cv || !wrap || !MA_CHART || !MA_SERIES || !MA_DATA) return;
+    const dpr = devicePixelRatio || 1, W = wrap.clientWidth, H = wrap.clientHeight;
+    if (!W || !H) { MA_RAF = requestAnimationFrame(drawMAOverlay); return; }
+    if (cv.width !== W * dpr || cv.height !== H * dpr) {
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+    }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const ch = (MA_DATA.read || {}).chart || {}, pw = MA_CHART.timeScale().width();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pw, Math.max(0, H - 26)); ctx.clip();
+    const zone = (z, fill, stroke, lbl) => {
+      let a = MA_CHART.timeScale().timeToCoordinate(z.time); if (a == null) a = 0;
+      const y1 = MA_SERIES.priceToCoordinate(z.hi), y2 = MA_SERIES.priceToCoordinate(z.lo);
+      if (y1 == null || y2 == null) return;
+      ctx.fillStyle = fill; ctx.fillRect(a, y1, pw - a, y2 - y1);
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.strokeRect(a + 0.5, y1 + 0.5, pw - a, y2 - y1);
+      ctx.fillStyle = stroke; ctx.font = "600 9.5px IBM Plex Mono"; ctx.fillText(lbl, Math.max(4, a + 4), y1 - 3);
+    };
+    if (MA_LAY.ob) (ch.obs || []).forEach(z => zone(z, z.dir > 0 ? `rgba(${cssVar("--bull-rgb")},0.14)` : `rgba(${cssVar("--bear-rgb")},0.14)`, z.dir > 0 ? cssVar("--bull") : cssVar("--bear"), `OB ${fmt(z.lo, MA_PREC)}–${fmt(z.hi, MA_PREC)}`));
+    if (MA_LAY.fvg) (ch.fvgs || []).forEach(z => zone(z, `rgba(${cssVar("--warn-rgb")},0.11)`, cssVar("--warn"), `FVG ${fmt(z.lo, MA_PREC)}–${fmt(z.hi, MA_PREC)}`));
+    ctx.restore();
+    MA_RAF = requestAnimationFrame(drawMAOverlay);
+  }
+
+  async function openMAChart(id, tf) {
+    const box = document.getElementById("ma-smc-panel"); if (!box) return;
+    if (id) MA_ID = id;
+    if (tf) MA_TF = tf;
+    destroyMAChart();
+    box.innerHTML = `<div class="panel"><div class="panel-bd mut mono">Loading TradingView chart &amp; SMC overlays for ${esc(MA_ID)} (${esc(MA_TF)})...</div></div>`;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    try {
+      const [cRes, sRes] = await Promise.all([
+        jget(`/api/v1/candles?id=${encodeURIComponent(MA_ID)}&tf=${encodeURIComponent(MA_TF)}`),
+        jget(`/api/v1/structure?id=${encodeURIComponent(MA_ID)}&tf=${encodeURIComponent(MA_TF)}`),
+      ]);
+      const candles = cRes.candles || [];
+      if (!candles.length) {
+        box.innerHTML = `<div class="panel"><div class="panel-bd dn mono">${esc(cRes.error || "No candle data available.")}</div></div>`;
+        return;
+      }
+      MA_PREC = sRes.price_precision ?? 4;
+      const minMove = sRes.tick_size || Math.pow(10, -MA_PREC);
+      MA_DATA = { candles, read: sRes.read };
+      const r = sRes.read || {};
+      const st = r.structure && r.structure.last;
+      const lq = r.liquidity || {};
+      const zRow = zs => zs && zs.length ? zs.map(z => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font:500 10.5px var(--font-mono)">
+        <span class="${z.dir > 0 ? "up" : "dn"}">${z.dir > 0 ? "BULL" : "BEAR"}</span> ${fmt(z.lo, MA_PREC)} – ${fmt(z.hi, MA_PREC)} <span class="mut">(${Math.abs(z.dist_pct)}% ${z.dist_pct < 0 ? "below" : "above"})</span>
+      </div>`).join("") : '<div class="mut mono" style="font-size:10px">None open</div>';
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title">
+              <strong style="font-size:13px">${esc(sRes.symbol || MA_ID)}</strong>
+              <span class="mut">${esc(sRes.asset_class || "")} · ${esc(sRes.unit || "")}</span>
+              <span class="mono" style="color:var(--tx-0);margin-left:8px">${fmt(cRes.ltp, MA_PREC)}</span>
+            </div>
+            <div class="panel-acts">
+              <div class="seg" id="ma-tfs">
+                ${[["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["30m", "30m"], ["60m", "1H"], ["1d", "1D"]].map(([k, l]) => `<button data-tf="${k}" class="${MA_TF === k ? "on" : ""}">${l}</button>`).join("")}
+              </div>
+              <button class="btn sm ${MA_LAY.ob ? "on" : ""}" data-ma-lay="ob" type="button">OB</button>
+              <button class="btn sm ${MA_LAY.fvg ? "on" : ""}" data-ma-lay="fvg" type="button">FVG</button>
+              <button class="btn sm ${MA_LAY.structure ? "on" : ""}" data-ma-lay="structure" type="button">Struct</button>
+              <button class="btn sm ${MA_LAY.liquidity ? "on" : ""}" data-ma-lay="liquidity" type="button">Liq</button>
+              <button class="btn sm ${MA_LAY.vwap ? "on" : ""}" data-ma-lay="vwap" type="button">VWAP</button>
+              <button class="btn sm" id="ma-close" type="button">✕</button>
+            </div>
+          </div>
+          <div class="stk-grid" style="padding:8px">
+            <div style="min-width:0">
+              <div id="ma-chart-wrap" style="position:relative;height:440px;background:var(--bg-0);border:1px solid var(--border)">
+                <div id="ma-chart" style="position:absolute;inset:0"></div>
+                <canvas id="ma-overlay" style="position:absolute;inset:0;pointer-events:none;z-index:3"></canvas>
+              </div>
+              <div class="panel-bd" style="display:flex;gap:5px;flex-wrap:wrap;padding:6px 0 0">
+                <span class="mut mono" style="font-size:9.5px">EVENTS</span>
+                ${(r.events || []).length ? r.events.map(e => `<span class="tag">${esc(e.time)} ${esc(e.text)}</span>`).join("") : '<span class="mut" style="font-size:10px">No events in current session</span>'}
+              </div>
+            </div>
+            <div class="panel" style="height:fit-content">
+              <div class="panel-hd"><div class="panel-title"><strong>SMC Levels &amp; Context</strong></div></div>
+              <div class="panel-bd">
+                <div style="margin-bottom:10px"><div class="panel-title" style="margin-bottom:4px">Market Structure</div>
+                  ${st ? `<div class="${st.dir === "bull" ? "up" : "dn"} mono" style="font-weight:700">${st.type} ${st.dir === "bull" ? "BULLISH ↑" : "BEARISH ↓"} · ${esc(st.time)}</div><div class="mut" style="font-size:10.5px">Break: ${fmt(st.level, MA_PREC)} · ${r.structure.breaks_today} today</div>` : '<div class="mut mono">No break yet</div>'}
+                </div>
+                <div style="margin-bottom:10px"><div class="panel-title" style="margin-bottom:4px">Order Blocks (${(r.order_blocks || []).length})</div>${zRow(r.order_blocks)}</div>
+                <div style="margin-bottom:10px"><div class="panel-title" style="margin-bottom:4px">Fair Value Gaps (${(r.fvgs || []).length})</div>${zRow(r.fvgs)}</div>
+                <div style="margin-bottom:10px"><div class="panel-title" style="margin-bottom:4px">Liquidity Reference</div>
+                  <div class="mono" style="font-size:10.5px">PDH: ${fmt(lq.pdh, MA_PREC)} · PDL: ${fmt(lq.pdl, MA_PREC)}</div>
+                  <div class="mono" style="font-size:10.5px">OR: ${fmt(lq.or_lo, MA_PREC)} – ${fmt(lq.or_hi, MA_PREC)}</div>
+                  <div class="mut" style="font-size:10px">${lq.swept && lq.swept.length ? "Swept: " + esc(lq.swept.join(", ")) : "Unswept today"}</div>
+                </div>
+                <div class="mut mono" style="font-size:9.5px">Source: Yahoo Finance (${esc(cRes.provider_symbol)}) · Vol: ${esc(sRes.volume_type)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="formula-note">${esc(sRes.disclaimer || "")}</div>
+        </div>`;
+
+      const wrap = document.getElementById("ma-chart");
+      MA_CHART = LightweightCharts.createChart(wrap, {
+        width: wrap.clientWidth, height: wrap.clientHeight,
+        layout: { background: { color: cssVar("--bg-0") }, textColor: cssVar("--tx-1"), fontFamily: "IBM Plex Mono", fontSize: 10.5 },
+        grid: { vertLines: { color: cssVar("--border") }, horzLines: { color: cssVar("--border") } },
+        timeScale: { timeVisible: true, borderColor: cssVar("--border-strong"), rightOffset: 6 },
+        rightPriceScale: { borderColor: cssVar("--border-strong") },
+        localization: { timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) },
+      });
+      MA_SERIES = MA_CHART.addCandlestickSeries({
+        upColor: cssVar("--bull"), downColor: cssVar("--bear"), borderVisible: false,
+        wickUpColor: cssVar("--bull"), wickDownColor: cssVar("--bear"),
+        priceFormat: { type: "price", precision: MA_PREC, minMove },
+      });
+      MA_VWAP = MA_CHART.addLineSeries({ color: cssVar("--warn"), lineWidth: 1.2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+      MA_SERIES.setData(candles.map(({ volume, ...c }) => c));
+      const n = candles.length;
+      MA_CHART.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 180, "5m": 140, "15m": 120, "30m": 120, "60m": 120, "1d": 180 }[MA_TF] || 120)), to: n + 6 });
+      MA_RO = new ResizeObserver(() => { if (MA_CHART && wrap.clientWidth) MA_CHART.applyOptions({ width: wrap.clientWidth, height: wrap.clientHeight }); });
+      MA_RO.observe(wrap);
+      applyMALayers();
+      MA_RAF = requestAnimationFrame(drawMAOverlay);
+
+      box.querySelectorAll("#ma-tfs button").forEach(b => b.addEventListener("click", () => openMAChart(MA_ID, b.dataset.tf)));
+      box.querySelectorAll("[data-ma-lay]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.maLay; MA_LAY[k] = !MA_LAY[k]; b.classList.toggle("on", MA_LAY[k]); applyMALayers();
+      }));
+      box.querySelector("#ma-close")?.addEventListener("click", () => { destroyMAChart(); box.innerHTML = ""; });
+    } catch (e) {
+      box.innerHTML = `<div class="panel"><div class="panel-bd dn mono">Chart load failed: ${esc(e.message)}</div></div>`;
+    }
+  }
+
+  window.MultiAsset = { renderForex, renderCommodities, renderCrossMarket, renderMacro, openMAChart };
 
   // Wire nav rail clicks cleanly alongside terminal.js
   document.addEventListener("DOMContentLoaded", () => {
