@@ -147,6 +147,24 @@ try {
       <span>Watchlist</span><span class="nav-cnt" id="cnt-watch">0</span>
     </button>
 
+    <div class="rail-grp">Multi-Asset Markets</div>
+    <button class="nav-item" data-ws="forex" type="button" title="Global Forex & Currency Strength">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span>Forex</span>
+    </button>
+    <button class="nav-item" data-ws="commodities" type="button" title="Global Commodities & MCX">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="12 3 21 8 21 16 12 21 3 16 3 8 12 3"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+      <span>Commodities</span>
+    </button>
+    <button class="nav-item" data-ws="crossmarket" type="button" title="Cross-Market Intelligence">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4l16 16M20 4L4 20"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Cross-Market</span>
+    </button>
+    <button class="nav-item" data-ws="macro" type="button" title="Global Macro & Yields">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 20h18M5 20V10M9 20V6M15 20v-8M19 20V4"/></svg>
+      <span>Global Macro</span>
+    </button>
+
     <div class="rail-sep"></div>
     <div class="rail-grp">Existing Modules</div>
     <button class="nav-item" data-ws="sectormap" type="button" title="Original Sector Map">
@@ -197,6 +215,10 @@ try {
     <section class="ws-view" id="ws-alerts"></section>
     <section class="ws-view" id="ws-watchlist"></section>
     <section class="ws-view" id="ws-settings"></section>
+    <section class="ws-view" id="ws-forex"></section>
+    <section class="ws-view" id="ws-commodities"></section>
+    <section class="ws-view" id="ws-crossmarket"></section>
+    <section class="ws-view" id="ws-macro"></section>
 
     <!-- Preserved classic Shadow DOM modules -->
     <div class="legacy-host" id="sector-host"></div>
@@ -400,5 +422,6 @@ window.ensureMounted = ensureMounted;
 </script>
 <script src="/quant_engine.js"></script>
 <script src="/terminal.js"></script>
+<script src="/multi_asset.js"></script>
 </body>
 </html>

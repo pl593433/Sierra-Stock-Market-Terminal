@@ -486,6 +486,13 @@ class Handler(SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
+            # Read-only Multi-Asset Intelligence API v1 (Sierra compatible)
+            if u.path.startswith("/api/v1/"):
+                from integration.read_only_api import handle_v1
+                res = handle_v1(u.path, q)
+                if res is not None:
+                    return self.send_json(res[1], res[0])
+                return self.send_json({"error": f"Unknown v1 endpoint: {u.path}"}, 404)
             # Smart Money
             if u.path == "/api/sm/live":
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
