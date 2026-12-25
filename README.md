@@ -28,7 +28,7 @@ Huge shoutout and full credit to **[heysanjeevv / market-lab](https://github.com
   </tr>
   <tr>
     <td><img src="docs/smart-money.jpg" alt="Before: Original Market Lab UI"></td>
-    <td><img src="docs/sierra/after-overview-dark.png" alt="After: Sierra Stock Market Terminal Dark"></td>
+    <td><img src="docs/sierra/after-overview-dark.jpg" alt="After: Sierra Stock Market Terminal Dark"></td>
   </tr>
 </table>
 
