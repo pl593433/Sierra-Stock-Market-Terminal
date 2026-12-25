@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+data/
+*.pyc
+.DS_Store
+# local rollback checkpoints
+backup_*/
+# your own API keys never leave your computer
+settings.json
+secrets.json
+.env

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sierra Stock Market Terminal</title>
+<link rel="icon" type="image/jpeg" href="/sierra-logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/terminal.css">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+// Apply theme before first paint (dark monochrome default)
+try {
+  if (localStorage.getItem("ml-theme") === "light") document.documentElement.classList.add("light");
+} catch (e) {}
+</script>
+</head>
+<body>
+<div id="shell">
+  <!-- COMPACT PROFESSIONAL TOP TOOLBAR -->
+  <header id="topbar">
+    <button class="tb-btn icon" id="btn-rail" type="button" title="Toggle navigation rail ([)" aria-label="Toggle navigation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="tb-brand" id="brand-home" title="Sierra Stock Market Terminal">
+      <img class="tb-logo" src="/sierra-logo.jpg" alt="Sierra logo">
+      <div>
+        <div class="tb-title">Sierra</div>
+        <div class="tb-sub">Stock Market Terminal</div>
+      </div>
+    </div>
+
+    <div class="tb-search">
+      <svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="gsearch" type="text" placeholder="Search symbol or sector..." autocomplete="off" spellcheck="false" aria-label="Global symbol search">
+      <kbd>/</kbd>
+      <div class="tb-sdrop" id="gsearch-drop"></div>
+    </div>
+
+    <div class="tb-sp"></div>
+
+    <span class="status-pill delayed" id="pill-source" title="Active data source and freshness">
+      <span class="dot"></span><span id="pill-source-tx">DELAYED · FREE</span>
+    </span>
+    <span class="status-pill closed" id="pill-mkt">
+      <span id="pill-mkt-tx">MARKET —</span>
+    </span>
+    <div class="tb-meta hide-md" title="Exchange time (IST)">
+      <span>IST</span><strong id="ist-clock">--:--:--</strong>
+    </div>
+    <div class="tb-meta hide-md" title="Last successful data update">
+      <span>UPD</span><strong id="last-upd">--:--:--</strong>
+    </div>
+
+    <select class="sel hide-md" id="preset-sel" title="Workspace preset" aria-label="Workspace preset" style="height:28px;font-family:var(--font-mono);font-size:10.5px">
+      <option value="overview">Institutional Overview</option>
+      <option value="intraday">Intraday Trading</option>
+      <option value="smc">Smart Money Analysis</option>
+      <option value="rotation">Sector Rotation</option>
+      <option value="quant">Quantitative Research</option>
+      <option value="liquidity">Liquidity Analysis</option>
+      <option value="indices">Index Monitoring</option>
+      <option value="minimal">Minimal Terminal</option>
+      <option value="fullviz">Full Market Displacement</option>
+    </select>
+    <button class="tb-btn hide-md" id="btn-edit-ws" type="button" title="Toggle workspace layout edit mode">Edit Layout</button>
+
+    <button class="tb-btn" id="btn-conn" type="button" title="Data source & broker connections">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      <span>Data</span>
+    </button>
+    <button class="tb-btn icon" id="btn-alerts" type="button" title="Notification centre (A)" aria-label="Notifications" style="position:relative">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="tb-badge" id="alert-badge" hidden style="position:absolute;top:-3px;right:-3px">0</span>
+    </button>
+    <button class="tb-btn icon" id="btn-theme" type="button" title="Toggle dark/light theme (T)" aria-label="Switch theme"></button>
+    <button class="tb-btn icon" id="btn-fs" type="button" title="Toggle fullscreen (F)" aria-label="Fullscreen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="tb-btn icon" id="btn-settings" type="button" title="Workspace settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <!-- PERSISTENT COMPACT DISCLAIMER -->
+  <details id="disc-bar">
+    <summary>
+      <span><b>Educational software · Not investment advice</b> — Computed locally from public data or your broker feed. Patterns and backtests are not recommendations.</span>
+      <span class="mono mut" style="font-size:9.5px">Details ▾</span>
+    </summary>
+    <div class="disc-body">
+      Everything on this terminal is computed on your own computer from free delayed public data (Yahoo Finance &amp; NSE India) or your own connected broker API (read-only market feed). This software cannot place, modify, or cancel orders. Detected Smart Money patterns (BOS, CHoCH, Order Blocks, Fair Value Gaps, Liquidity Sweeps) are technical calculations and do not represent exchange order-book depth or investment advice. Past backtest results do not predict future returns. You are solely responsible for your own trading decisions.
+    </div>
+  </details>
+
+  <!-- COLLAPSIBLE 12-WORKSPACE NAVIGATION RAIL -->
+  <nav id="rail" aria-label="Workspaces">
+    <div class="rail-grp">Core</div>
+    <button class="nav-item on" data-ws="overview" type="button" title="Market Overview (1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Market Overview</span>
+    </button>
+    <button class="nav-item" data-ws="sectors" type="button" title="Sector Intelligence (2)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h18v6H3zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>
+      <span>Sector Intelligence</span>
+    </button>
+    <button class="nav-item" data-ws="displacement" type="button" title="Market Displacement (3)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17l6-6 4 4 8-10"/><path d="M3 12h18" stroke-dasharray="2 2"/></svg>
+      <span>Market Displacement</span>
+    </button>
+    <button class="nav-item" data-ws="scanner" type="button" title="Smart Money Scanner (4)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>SM Scanner</span><span class="nav-cnt" id="cnt-scanner">0</span>
+    </button>
+
+    <div class="rail-grp">Intelligence</div>
+    <button class="nav-item" data-ws="stock" type="button" title="Stock Intelligence (5)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4v16M7 8h4v6H7zM17 4v16M13 10h4v5h-4z"/></svg>
+      <span>Stock Intelligence</span>
+    </button>
+    <button class="nav-item" data-ws="indices" type="button" title="Index Intelligence (6)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 4 2 4-6"/></svg>
+      <span>Index Intelligence</span>
+    </button>
+    <button class="nav-item" data-ws="quant" type="button" title="Quant Intelligence (7)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="18" r="1.5"/><circle cx="10" cy="13" r="1.5"/><circle cx="14" cy="10" r="1.5"/><circle cx="18" cy="6" r="1.5"/><path d="M4 20h16M4 20V4"/></svg>
+      <span>Quant Intelligence</span>
+    </button>
+    <button class="nav-item" data-ws="liquidity" type="button" title="Liquidity Intelligence (8)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      <span>Liquidity Intel</span>
+    </button>
+
+    <div class="rail-grp">Tools</div>
+    <button class="nav-item" data-ws="replay" type="button" title="Market Replay (9)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span>Market Replay</span>
+    </button>
+    <button class="nav-item" data-ws="alerts" type="button" title="Alerts & Notifications (A)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+      <span>Alerts</span><span class="nav-cnt" id="cnt-alerts">0</span>
+    </button>
+    <button class="nav-item" data-ws="watchlist" type="button" title="Watchlist (W)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Watchlist</span><span class="nav-cnt" id="cnt-watch">0</span>
+    </button>
+
+    <div class="rail-sep"></div>
+    <div class="rail-grp">Existing Modules</div>
+    <button class="nav-item" data-ws="sectormap" type="button" title="Original Sector Map">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="12" r="4"/><circle cx="17" cy="8" r="3"/><circle cx="16" cy="17" r="2"/></svg>
+      <span>Sector Map (Classic)</span>
+    </button>
+    <button class="nav-item" data-ws="lab" type="button" title="Strategy & Swing Lab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+      <span>Strategy Lab</span>
+    </button>
+
+    <div class="rail-foot">
+      <button class="nav-item" data-ws="settings" type="button" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE AREA -->
+  <main id="main-area">
+    <!-- Persistent replay bar (shown whenever replay mode is active) -->
+    <div id="replay-strip">
+      <span class="status-pill replay"><span class="dot"></span>REPLAY MODE</span>
+      <select class="sel" id="rp-date" aria-label="Replay session date"></select>
+      <button class="btn sm primary" id="rp-play" type="button">Play</button>
+      <button class="btn sm" id="rp-back" type="button" title="Step back 5 minutes">-5m</button>
+      <button class="btn sm" id="rp-fwd" type="button" title="Step forward 5 minutes">+5m</button>
+      <span class="mono" id="rp-time" style="min-width:44px;font-weight:600">09:15</span>
+      <input type="range" id="rp-slider" min="5" max="375" step="5" value="5" aria-label="Replay time">
+      <select class="sel" id="rp-speed" aria-label="Replay speed">
+        <option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option>
+      </select>
+      <span class="mut" id="rp-note" style="font-size:10px">Historical replay · future data blocked</span>
+      <button class="btn sm" id="rp-exit" type="button">Return to Live</button>
+    </div>
+
+    <!-- All 12 workspaces rendered cleanly by terminal.js -->
+    <section class="ws-view on tight" id="ws-overview"></section>
+    <section class="ws-view" id="ws-sectors"></section>
+    <section class="ws-view tight" id="ws-displacement"></section>
+    <section class="ws-view" id="ws-scanner"></section>
+    <section class="ws-view" id="ws-stock"></section>
+    <section class="ws-view" id="ws-indices"></section>
+    <section class="ws-view" id="ws-quant"></section>
+    <section class="ws-view" id="ws-liquidity"></section>
+    <section class="ws-view" id="ws-replay"></section>
+    <section class="ws-view" id="ws-alerts"></section>
+    <section class="ws-view" id="ws-watchlist"></section>
+    <section class="ws-view" id="ws-settings"></section>
+
+    <!-- Preserved classic Shadow DOM modules -->
+    <div class="legacy-host" id="sector-host"></div>
+    <div class="legacy-host" id="lab-host"></div>
+  </main>
+</div>
+
+<!-- NOTIFICATION DRAWER -->
+<div class="drawer-bg drawer-right" id="notif-drawer" role="dialog" aria-modal="true" aria-label="Notifications">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>Notification Centre</h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" id="notif-readall" type="button">Mark all read</button>
+        <button class="btn sm" id="notif-open-full" type="button">Full view</button>
+        <button class="btn sm" data-close-drawer type="button">✕</button>
+      </div>
+    </div>
+    <div class="drawer-bd p0" id="notif-drawer-body"></div>
+  </div>
+</div>
+
+<!-- DATA SOURCE & BROKER CONNECTION MODAL (preserved API integration) -->
+<div class="drawer-bg" id="lpm" role="dialog" aria-modal="true" aria-labelledby="lpt">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2 id="lpt">Data Connections &amp; Broker API</h2>
+      <div class="mono mut" id="lpnow" style="font-size:11px;flex:1;margin-left:12px">Checking...</div>
+      <button class="btn sm" type="button" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="cols">
+      <div class="list" id="lplist"></div>
+      <div class="det" id="lpdet"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DYNAMIC TOOLTIP -->
+<div id="t-tip"></div>
+
+<script>
+// ---------- Shared SSE real-time stream (preserved) ----------
+window.RT = {};
+window.RT_INFO = { connected: false, lastTick: 0 };
+(function stream() {
+  window.__MWS_RT = 1;
+  const es = new EventSource("/api/rt/stream");
+  es.onopen = () => { window.RT_INFO.connected = true; };
+  es.onmessage = e => {
+    window.RT_INFO.connected = true;
+    window.RT_INFO.lastTick = Date.now();
+    const d = JSON.parse(e.data), out = {};
+    for (const [k, v] of Object.entries(d)) {
+      const t = { ltp: v[0], open: v[1], high: v[2], low: v[3], prev: v[4], vol: v[5], t: v[6] };
+      RT[k] = t; out[k] = t;
+    }
+    window.dispatchEvent(new CustomEvent("rt", { detail: out }));
+  };
+  es.onerror = () => { window.RT_INFO.connected = false; es.close(); setTimeout(stream, 3000); };
+})();
+
+// ---------- Legacy Shadow DOM mount for Sector Map & Strategy Lab ----------
+const MOUNTED = {};
+async function ensureMounted(hostId, url) {
+  if (MOUNTED[hostId]) return;
+  MOUNTED[hostId] = true;
+  const html = await (await fetch(url, { cache: "no-store" })).text();
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const host = document.getElementById(hostId);
+  const root = host.attachShadow({ mode: "open" });
+  const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
+    .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
+  const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
+  doc.querySelectorAll("script").forEach(s => s.remove());
+  root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
+  const scoped = new Proxy(document, {
+    get(t, p) {
+      if (p === "getElementById") return id => root.getElementById(id);
+      if (p === "querySelector") return s => root.querySelector(s);
+      if (p === "querySelectorAll") return s => root.querySelectorAll(s);
+      const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
+    }
+  });
+  code.forEach(c => new Function("document", c)(scoped));
+}
+window.ensureMounted = ensureMounted;
+
+// ---------- Data Source & Broker Connections Modal (preserved lab/brokers.py integration) ----------
+(function livePrices() {
+  const $ = id => document.getElementById(id), m = $("lpm");
+  const esc = t => String(t ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+  const post = async (url, body) => {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" }, body: JSON.stringify(body || {}) });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok || d.ok === false) throw new Error(d.error || ("HTTP " + r.status));
+    return d;
+  };
+  let S = null, BR = [], sel = null, shown = "";
+  const bro = id => BR.find(b => b.id === id);
+  const say = (t, ok) => { const e = $("lpmsg"); if (e) { e.className = "msg " + (ok ? "ok" : "err"); e.textContent = t; } };
+  function draw(s) {
+    if (!s || !s.mode) return;
+    S = s; window.BROKER_STATUS = s;
+    window.dispatchEvent(new CustomEvent("ml:broker", { detail: s }));
+    const api = s.mode !== "free", live = api && s.state === "live", nm = s.name || "Broker";
+    $("lpnow").innerHTML = !api ? "Active: <strong>Free public data (DELAYED)</strong>"
+      : live ? `Active: <strong>${esc(nm)} API (LIVE)</strong> · ${s.subscribed.toLocaleString("en-IN")} symbols · ${s.ticks.toLocaleString("en-IN")} ticks`
+      : s.state === "login" ? `<strong>${esc(nm)}</strong> awaiting daily login (using free delayed data)`
+      : s.state === "error" || s.state === "library missing" ? `<strong>${esc(nm)} disconnected</strong> (using free delayed data)`
+      : `Connecting to <strong>${esc(nm)}</strong>...`;
+    if (m.classList.contains("on")) { list(); detail(); }
+  }
+  function list() {
+    const logo = b => `<span class="lg" style="background:${b.color}">${esc(b.name[0])}</span>`;
+    $("lplist").innerHTML = `<button class="it ${sel === "free" ? "on" : ""}" data-b="free" type="button"><span class="lg" style="background:#52525b">F</span><span>Free data<small>Yahoo + NSE · Delayed</small></span>${S && S.mode === "free" ? '<span class="tk">Active</span>' : ""}</button><div class="sep"></div>`
+      + BR.map(b => `<button class="it ${sel === b.id ? "on" : ""}" data-b="${b.id}" type="button">${logo(b)}<span>${esc(b.name)}<small>${b.free ? "Free API" : b.free === false ? esc(b.cost.split(" (")[0]) : "See plan"}</small></span>${S && S.mode === b.id ? '<span class="tk">Active</span>' : S && S.saved.includes(b.id) ? '<span class="tk">Saved</span>' : ""}</button>`).join("");
+  }
+  function detail() {
+    const b = bro(sel), s = S || { mode: "free", saved: [] }, used = s.mode === sel, has = s.saved.includes(sel);
+    const key = [sel, used, has, used ? s.state : "", used ? s.error : ""].join("|");
+    if (key === shown) return;
+    const old = {}; if (shown.split("|")[0] === sel) document.querySelectorAll("#lpform input").forEach(i => old[i.name] = i.value);
+    shown = key;
+    if (!b) {
+      $("lpdet").innerHTML = `<h3>Free Public Data <span class="tag warn">DELAYED</span></h3>
+        <p class="mut">Zero-config delayed market data from Yahoo Finance and NSE India. No account or API keys required.</p>
+        <div class="facts"><div><b>Cost</b>Free</div><div><b>Latency</b>Seconds to ~1 min delayed</div><div><b>Login</b>None required</div></div>
+        <h4 style="font-size:12px;margin:14px 0 6px">Data Sources</h4>
+        <ul class="mut" style="font-size:11.5px;padding-left:18px"><li>Yahoo Finance: intraday &amp; daily candles for NSE stocks and indices</li><li>NSE India: quotes, index constituents, F&amp;O list, holidays &amp; filings</li></ul>
+        <div class="msg" id="lpmsg"></div>
+        <div class="row">${s.mode === "free" ? "" : '<button class="btn primary" data-do="free" type="button">Switch to Free Data</button>'}</div>`;
+      return;
+    }
+    $("lpdet").innerHTML = `<h3><span class="lg" style="background:${b.color}">${esc(b.name[0])}</span>${esc(b.name)}</h3>
+      <div class="facts"><div><b>Cost</b>${esc(b.cost)}</div><div><b>Speed</b>${esc(b.speed)}</div><div><b>Login</b>${b.daily ? "Daily on broker portal" : "Automatic"}</div></div>
+      ${used && s.state === "error" ? `<div class="msg err">${esc(s.error)} Falling back to free delayed data.</div>` : ""}
+      <h4 style="font-size:11px;text-transform:uppercase;color:var(--tx-2);margin:12px 0 6px">Prerequisites</h4>
+      <ul class="mut" style="font-size:11.5px;padding-left:18px">${b.ready.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <h4 style="font-size:11px;text-transform:uppercase;color:var(--tx-2);margin:12px 0 6px">Setup Steps</h4>
+      <ol class="steps">${b.steps.map(x => `<li><b class="t">${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ol>
+      <form id="lpform" autocomplete="off"><div class="fs">${b.fields.map(f => `<label>${esc(f.label)}<input name="${f.key}" type="${f.secret ? "password" : "text"}" autocomplete="${f.secret ? "new-password" : "off"}" spellcheck="false" autocapitalize="off"><small>${esc(f.hint)}</small></label>`).join("")}</div>
+      <div class="msg" id="lpmsg"></div>
+      <div class="row"><button class="btn primary" type="submit">${b.daily ? "Save & Log In" : has ? "Test & Update Keys" : "Test & Save"}</button>
+      ${has && b.daily ? `<button class="btn" data-do="login" type="button">Log in to ${esc(b.name)}</button>` : ""}
+      ${has && !used ? `<button class="btn" data-do="use" type="button">Activate ${esc(b.name)}</button>` : ""}
+      ${used ? '<button class="btn" data-do="free" type="button">Use Free Data</button>' : ""}
+      ${has ? '<button class="btn danger" data-do="forget" type="button">Delete Keys</button>' : ""}</div>
+      ${b.daily ? `<details style="margin-top:10px;font-size:11px"><summary class="mut" style="cursor:pointer">Redirect page didn't open?</summary><input id="lppaste" type="text" placeholder="Paste full redirect URL here" spellcheck="false" style="margin-top:6px"><div class="row"><button class="btn" data-do="paste" type="button">Finish Login</button></div></details>` : ""}</form>
+      <p class="note">Keys are stored locally in <code>data/settings.json</code> only. Never displayed again. Read-only feed — cannot place orders.</p>`;
+    document.querySelectorAll("#lpform input").forEach(i => { if (old[i.name]) i.value = old[i.name]; });
+  }
+  async function refresh() { try { draw(await (await fetch("/api/rt/status", { cache: "no-store" })).json()); } catch (e) {} }
+  async function open(id) {
+    m.classList.add("on");
+    if (!BR.length) try { BR = (await (await fetch("/api/rt/brokers", { cache: "no-store" })).json()).brokers; } catch (e) {}
+    sel = id || (S && S.mode !== "free" ? S.mode : "free"); shown = "";
+    list(); detail(); refresh();
+  }
+  window.openDataConnections = open;
+  async function login(id, getUrl) {
+    const w = window.open("about:blank", "_blank"), b = bro(id);
+    try {
+      const url = await getUrl();
+      if (w) { w.opener = null; w.location.href = url; say(`${b ? b.name : "Broker"} login opened in a new tab.`, true); }
+      else say("Pop-up blocked. Allow pop-ups and try again.", false);
+    } catch (e) { if (w) w.close(); say(e.message, false); }
+  }
+  const dayLogin = id => login(id, async () => (await post("/api/rt/login", { broker: id })).login_url);
+  $("btn-conn").addEventListener("click", () => open());
+  m.addEventListener("click", async e => {
+    if (e.target === m || e.target.hasAttribute("data-close")) return m.classList.remove("on");
+    const it = e.target.closest(".it"); if (it) { sel = it.dataset.b; shown = ""; list(); detail(); return; }
+    const c = e.target.closest("code.copy"); if (c) { try { await navigator.clipboard.writeText(c.textContent); } catch (x) {} return; }
+    const d = e.target.closest("[data-do]"); if (!d) return;
+    const id = sel, nm = (bro(id) || {}).name;
+    try {
+      if (d.dataset.do === "free") { draw(await post("/api/rt/mode", { mode: "free" })); say("Switched to free public data.", true); }
+      if (d.dataset.do === "use") { draw(await post("/api/rt/mode", { mode: id })); say(`Activated ${nm}.`, true); }
+      if (d.dataset.do === "login") await dayLogin(id);
+      if (d.dataset.do === "forget" && confirm(`Delete ${nm} keys from this computer?`)) { draw(await post("/api/rt/forget", { broker: id })); say(`Deleted ${nm} keys.`, true); }
+      if (d.dataset.do === "paste") { draw(await post("/api/rt/code", { broker: id, url: $("lppaste").value })); say(`${nm} connected.`, true); }
+    } catch (x) { say(x.message, false); }
+  });
+  m.addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, id = sel, b = bro(id), btn = f.querySelector("[type=submit]"), body = { broker: id };
+    b.fields.forEach(x => body[x.key] = f.elements[x.key].value);
+    const miss = b.fields.filter(x => !body[x.key].trim());
+    if (miss.length) { f.elements[miss[0].key].focus(); return say("Fill in: " + miss.map(x => x.label).join(", "), false); }
+    btn.disabled = true;
+    if (b.daily) await login(id, async () => { const d = await post("/api/rt/keys", body); f.reset(); draw(d); return d.login_url; });
+    else {
+      say(`Validating keys with ${b.name}...`, true);
+      try { const d = await post("/api/rt/keys", body); f.reset(); draw(d); say(`Saved. Connecting to ${b.name}...`, true); } catch (err) { say(err.message, false); }
+    }
+    btn.disabled = false;
+  });
+  refresh();
+  setInterval(refresh, 15000);
+})();
+</script>
+<script src="/quant_engine.js"></script>
+<script src="/terminal.js"></script>
+</body>
+</html>
