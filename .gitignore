@@ -2,10 +2,23 @@
 __pycache__/
 data/
 *.pyc
+*.pyo
 .DS_Store
-# local rollback checkpoints
+# local rollback checkpoints & scratch QA outputs
 backup_*/
-# your own API keys never leave your computer
+backups/
+qa_*/
+*.log
+# sensitive local files / credentials (never leave your computer)
 settings.json
 secrets.json
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.db
+*.sqlite
+*.sqlite3
+*.pkl
+paper_journal.json

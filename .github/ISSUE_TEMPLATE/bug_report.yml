@@ -1,0 +1,71 @@
+name: Bug Report
+description: Report a reproducible defect in Sierra Stock Market Terminal (no secrets or broker keys).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! **Never include `data/settings.json`, broker API keys, tokens, or personal account IDs.**
+        For security vulnerabilities, follow [`SECURITY.md`](../../SECURITY.md) instead of opening a public issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Market Overview / Displacement Chart
+        - Smart Money Scanner / Alerts / Watchlist
+        - Quant Intelligence / Sector Rotation
+        - Forex / Commodities / Cross-Market / Global Macro
+        - Interactive Chart (TradingView / SMC Overlays)
+        - Market Replay
+        - Read-Only API (/api/v1/*)
+        - Broker Connection (Read-Only)
+        - Classic Modules (smart.html / sector.html / lab.html)
+        - Installation / Launch Scripts
+        - Documentation / Other
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start the server with ./run.sh
+        2. Open workspace ...
+        3. Click ...
+        4. Observe error ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS (macOS / Linux / Windows + version):
+        - Python version (.venv/bin/python --version):
+        - Browser & version:
+        - Data source (Public Yahoo+NSE / Broker / Replay):
+        - Market status (Open / Closed / Weekend):
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Console / API Output
+      description: Paste relevant browser console or terminal errors (redact any tokens or personal paths).
+      render: shell
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy Check
+      options:
+        - label: I confirm this report contains no API keys, broker credentials, tokens, or `data/settings.json` contents.
+          required: true

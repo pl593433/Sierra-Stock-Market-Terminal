@@ -110,6 +110,8 @@ Click any row in **Forex**, **Commodities**, or **Cross-Market** to open its int
 
 ## Quick Start
 
+> **Status:** `v0.9.0-beta` — local-first, read-only beta release. Requires **Python 3.10+** (macOS users: `install.sh` / `run.sh` automatically prefer Homebrew/python.org Python 3.10+ over macOS's built-in 3.9).
+
 ### macOS / Linux
 ```bash
 git clone https://github.com/pl593433/Sierra-Stock-Market-Terminal.git
@@ -123,6 +125,42 @@ chmod +x install.sh run.sh Install.command Run.command
 1. Download ZIP and extract the folder.
 2. Double-click **`install.bat`** (one-time setup, requires Python 3.10+ with *Add python.exe to PATH*).
 3. Double-click **`run.bat`** to launch **`http://localhost:8810`**.
+
+Full platform setup, upgrade, and troubleshooting steps are in [`docs/INSTALLATION.md`](docs/INSTALLATION.md) and [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  YF["Yahoo Finance\n(delayed public OHLC)"] --> BE
+  NSE["NSE India\n(public indices & F&O)"] --> BE
+  BRK["Optional Broker APIs\n(read-only, local keys)"] --> BE
+  subgraph BE["Local Python Server (app.py :8810)"]
+    CORE["sm/ · sx/ · lab/"]
+    MA["markets/ · providers/ · intelligence/"]
+    API["integration/read_only_api.py\n(GET /api/v1/*)"]
+  end
+  BE -->|"HTTP JSON & SSE"| UI["web/\n12 Workspaces + Quant + Multi-Asset\nLightweight Charts 4.2.0"]
+```
+
+- **Backend:** Python 3.10+ standard library `ThreadingHTTPServer`, `numpy`, `pandas`, `tzdata`, `websocket-client`
+- **Frontend:** Vanilla HTML/CSS/JavaScript (no build step), TradingView Lightweight Charts 4.2.0, `Inter` & `IBM Plex Mono`
+- **Testing:** Offline Python `unittest` (`tests/test_multi_asset.py`) and Node.js ES module tests (`tests/test_quant_engine.mjs`)
+- **System Requirements:** macOS / Linux / Windows 10+, Python 3.10+, ~500 MB disk space, modern browser (Node.js optional for running JS unit tests)
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the complete module breakdown and safety invariants.
+
+---
+
+## Known Limitations
+
+- Free public feeds (Yahoo Finance & NSE India) are **delayed** and subject to upstream rate limits (`HTTP 429` cooldowns).
+- **Indian MCX futures** and **Indian NSE CDS currency futures** require an authorized broker feed (`BROKER REQUIRED`).
+- **LBMA spot precious metals** (`XAU/USD`, `XAG/USD`, etc.) are explicitly marked `UNAVAILABLE` on the free feed and are never substituted with COMEX futures.
+- Designed for **local desktop use only** (`http://localhost:8810`); not hardened for direct public internet exposure.
+- Live-market intraday verification depends on active exchange trading hours; offline CI validates syntax, deterministic unit tests, secret patterns, and documentation links only.
 
 ---
 
@@ -139,6 +177,25 @@ chmod +x install.sh run.sh Install.command Run.command
 - **NSE India** — index constituents, quotes, F&O universe, holidays, filings
 - **Wikipedia & Google News RSS** — company summaries & headlines
 - **Optional Broker APIs** — Angel One, Zerodha, Upstox, Dhan, Groww, FYERS, Kotak Neo, and more via the built-in `Data` modal (keys stored locally in `data/settings.json` only, never committed)
+
+---
+
+## Documentation & Community
+
+| Guide | Purpose |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Module layout, data flow, and safety invariants |
+| [`docs/INSTALLATION.md`](docs/INSTALLATION.md) | macOS, Linux, and Windows setup and upgrade instructions |
+| [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) | `MARKETLAB_PORT`, `data/settings.json`, and `localStorage` keys |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Local-first data handling and outbound request disclosure |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Common macOS, port, rate-limit, and chart fixes |
+| [`docs/SIERRA_INTEGRATION.md`](docs/SIERRA_INTEGRATION.md) | Read-only `GET /api/v1/*` contract for Sierra assistant |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to contribute and run offline tests |
+| [`SECURITY.md`](SECURITY.md) | Responsible vulnerability reporting |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history and changes (`v0.9.0-beta`) |
+| [`ROADMAP.md`](ROADMAP.md) | Planned work and out-of-scope items |
+| [`SUPPORT.md`](SUPPORT.md) | Where to ask questions and report issues |
 
 ---
 

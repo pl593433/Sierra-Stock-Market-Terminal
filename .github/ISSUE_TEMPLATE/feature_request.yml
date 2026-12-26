@@ -1,0 +1,38 @@
+name: Feature Request
+description: Propose a deterministic, read-only enhancement for Sierra Stock Market Terminal.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep proposals aligned with the project's core boundaries:
+        **local-first, read-only (no order execution), zero mandatory paid APIs, deterministic calculations.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What workflow or analytical gap would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the UI, API, or calculation behavior (include formulas and data sources if quantitative).
+    validations:
+      required: true
+  - type: textarea
+    id: data_requirements
+    attributes:
+      label: Data Requirements & Constraints
+      description: Does this rely on existing public feeds (Yahoo/NSE), offline math, or an optional broker feed? Any known limitations?
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Scope Confirmation
+      options:
+        - label: This request does not require automated order execution.
+          required: true
+        - label: This request does not require mandatory paid APIs or secrets committed to Git.
+          required: true
