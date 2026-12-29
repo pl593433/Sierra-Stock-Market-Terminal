@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from sm import feed as F
+from sm import oi as OI
 from sm import replay as RP
 from sx import live as L
 from sx import market as M
@@ -496,6 +497,14 @@ class Handler(SimpleHTTPRequestHandler):
             # Smart Money
             if u.path == "/api/sm/live":
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
+            if u.path == "/api/sm/oi":
+                return self.send_json(OI.snapshot(q.get("sym", "NIFTY"), q.get("expiry") or None, force=q.get("fresh") == "1"))
+            if u.path == "/api/sm/oi/expiries":
+                try:
+                    sym = q.get("sym", "NIFTY").upper()
+                    return self.send_json({"ok": True, "sym": sym, "expiries": OI.get_expiries(sym)})
+                except Exception as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
@@ -568,6 +577,7 @@ def boot():
         U.U["cls"] = json.loads(U.CLS.read_text())
     threading.Thread(target=L.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=F.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=OI.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
 

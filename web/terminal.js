@@ -239,6 +239,7 @@
     if (e.key.toLowerCase() === "f") { $("btn-fs").click(); return; }
     if (e.key.toLowerCase() === "a") { toggleNotifDrawer(); return; }
     if (e.key.toLowerCase() === "w") { setWorkspace("watchlist"); return; }
+    if (e.key.toLowerCase() === "o") { setWorkspace("oi"); return; }
     const map = { "1": "overview", "2": "sectors", "3": "displacement", "4": "scanner", "5": "stock", "6": "indices", "7": "quant", "8": "liquidity", "9": "replay" };
     if (map[e.key]) setWorkspace(map[e.key]);
   });
